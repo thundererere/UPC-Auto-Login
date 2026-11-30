@@ -49,15 +49,11 @@
 
 ---
 
-## 你的账号密码安全吗
+## 账号密码安全性管理
 
-安全，有几点设计：
-
-- 密码**不会写成文件**，而是加密保存在 Windows 自带的「**凭据管理器**」里，只有你自己这台电脑、你这个账户能读取。
-- 仓库里、压缩包里**都不含任何真实账号和密码**，每个人下载后都是填自己的。
-- 脚本只和学校的认证服务器通信，不会把你的账号密码发到任何第三方地方。
-
-不过还是要提醒一句：配置完成后，文件夹里会生成一个 `config.json`（存你的学号）和一个 `logs` 文件夹（运行日志）。**不要把这两个发给别人**，里面可能有你的账号信息。
+1. 密码加密保存在 Windows 自带的「**凭据管理器**」里，**不形成明文**，只有自己的电脑、账户能读取。
+2. 脚本只和学校的认证服务器通信，不转发。
+3. 注意：配置完成后，文件夹里会生成一个 `config.json`（存你的学号）和一个 `logs` 文件夹（运行日志）。**不要把这两个发给别人**，里面可能会有账号信息。
 
 ---
 
@@ -116,19 +112,15 @@ powershell -ExecutionPolicy Bypass -File ".\uninstall.ps1"
 | `common.ps1` | 公共函数库（主程序依赖，勿单独删除） |
 | `register-task.ps1` | 注册开机 & 唤醒的自动任务 |
 | `uninstall.ps1` | 卸载 |
-| `使用说明.txt` | 给小白看的纯文字版说明 |
+| `使用说明.txt` | 纯文字版说明 |
 
 ---
 
 ## 实现原理
 
-校园网用的是**锐捷 ePortal** 认证协议。核心流程：
+校园网用的是**锐捷 ePortal** 认证协议。
 
-- 访问一个外网探针（如 `http://connect.rom.miui.com/generate_204`），如果没登录，网关会返回 `302` 重定向，其地址里带着本次会话的 `queryString`（含动态参数）；
-- 把这个 `queryString` 做**双层 URL 编码**（`&` → `%2526`），连同账号、密码、运营商一起 POST 到 `/eportal/InterFace.do?method=login`；
-- 返回 JSON 中 `result=success` 即登录成功。
-
-为了稳定，脚本还做了：开机/唤醒后的有限重试、防止重复触发的去抖、检测"运行中再次睡眠"并重新计时、强制直连绕过代理干扰。全程只用 Windows 自带的 PowerShell，无需安装 Python 或任何依赖。
+先访问 generate_204 探针，如果登录网关会 302 到认证页，地址里有本次的 queryString。把这个 queryString 做两层 URL 编码，再和账号、密码、运营商一起 POST 到 /eportal/InterFace.do?method=login，等返回的 JSON 里 result=success 就登上了。
 
 > 本项目参考学习了开源项目 `demo133/campusnet` 和 `Iamtianyuyang/UPCnetworklogin` 的协议实现，在此致谢。
 
