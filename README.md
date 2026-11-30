@@ -123,6 +123,8 @@ powershell -ExecutionPolicy Bypass -File ".\uninstall.ps1"
 
 先访问 generate_204 探针，如果登录网关会 302 到认证页，地址里有本次的 queryString。把这个 queryString 做两层 URL 编码，再和账号、密码、运营商一起 POST 到 /eportal/InterFace.do?method=login，等返回的 JSON 里 result=success 就登上了。
 
+为了稳定，脚本还做了几件事：开机/唤醒后的有限重试、防止重复触发的去抖、检测"运行中再次睡眠"并重新计时、强制直连绕过代理干扰。另外加了**互斥锁**：同一时刻只允许一个实例运行，就算开机自动触发和你手动双击同时发生，也不会出现多个脚本一起登录、互相打架的情况。全程只用 Windows 自带的 PowerShell，无需安装 Python 或任何依赖。
+
 > 本项目参考学习了开源项目 `demo133/campusnet` 和 `Iamtianyuyang/UPCnetworklogin` 的协议实现，在此致谢。
 
 ---

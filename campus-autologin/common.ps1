@@ -317,6 +317,36 @@ function Wait-Until {
     }
 }
 
+# ---------- 进程互斥锁：确保同一时刻只有一个脚本实例在动作 ----------
+# 用文件独占方式实现，基于文件系统的原子抢锁，跨进程可靠（计划任务触发 vs 手动双击都管得住）。
+# 返回锁对象（含 Stream），调用方必须在 finally 里调用 Release-InstanceLock。
+# 抢不到锁返回 $null，表示已有另一个实例在运行。
+function Acquire-InstanceLock {
+    $lockPath = Join-Path $PSScriptRoot 'logs\.instance.lock'
+    $dir = Split-Path $lockPath -Parent
+    if (-not (Test-Path $dir)) {
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    }
+    try {
+        # FileShare.None：独占打开，第二个进程会立即抛 IOException
+        $stream = [System.IO.File]::Open($lockPath,
+            [System.IO.FileMode]::OpenOrCreate,
+            [System.IO.FileAccess]::ReadWrite,
+            [System.IO.FileShare]::None)
+        return [pscustomobject]@{ Stream = $stream; Path = $lockPath }
+    }
+    catch {
+        return $null
+    }
+}
+
+function Release-InstanceLock {
+    param($Lock)
+    if ($null -eq $Lock) { return }
+    try { $Lock.Stream.Flush() } catch { }
+    try { $Lock.Stream.Dispose() } catch { }
+}
+
 # ---------- 去抖：防止唤醒事件连发导致重复触发 ----------
 # 返回 @{ ShouldRun; ElapsedSec }。ShouldRun=$false 表示距上次运行不足 DebounceSec，应跳过。
 # 每次实际运行时会刷新时间戳；-NoDebounce 用于手动调试绕过。

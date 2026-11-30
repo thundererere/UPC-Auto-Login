@@ -8,6 +8,17 @@ $configPath = Join-Path $PSScriptRoot 'config.json'
 $taskName   = 'UPC-CampusNet-AutoLogin'
 $credTarget = 'upc-campus-login'
 
+# 互斥锁：若已有登录/配置实例在运行，提示并退出，避免改密码时与自动登录并发。
+$global:__upcLock = Acquire-InstanceLock
+if ($null -eq $global:__upcLock) {
+    Write-Host ''
+    Write-Host '检测到另一个脚本实例正在运行（可能是自动登录或另一个配置窗口）。' -ForegroundColor Yellow
+    Write-Host '请先关闭那个窗口/等待它结束，再运行本向导，避免相互干扰。' -ForegroundColor Yellow
+    Write-Host ''
+    Read-Host '按回车退出'
+    exit 0
+}
+
 function Write-Section([string]$title) {
     Write-Host ''
     Write-Host ('=' * 56) -ForegroundColor Cyan
