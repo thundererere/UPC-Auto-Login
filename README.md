@@ -1,6 +1,7 @@
 # UPC 校园网自动登录
 
-**每次都得手动连接UPC？每次都得输入账号密码？每次还要手动点击立即连接？**没错UPCer，这就是你要找的自动化脚本！
+<img width="2560" height="1428" alt="image" src="https://github.com/user-attachments/assets/acbcebf9-4425-436e-98d1-b021cb16983b" />
+
 连上学校的 `UPC` WiFi 后，脚本可以自动完成上网认证。**设置一次，以后开机、电脑睡醒都会自动联网**，不用再打开浏览器点登录。
 
 ---
