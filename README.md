@@ -1,14 +1,14 @@
 # UPC 校园网自动登录
 
-<img width="2560" height="1428" alt="image" src="https://github.com/user-attachments/assets/acbcebf9-4425-436e-98d1-b021cb16983b" />
-
 连上学校的 `UPC` WiFi 后，脚本可以自动完成上网认证。**设置一次，以后开机、电脑睡醒都会自动联网**，不用再打开浏览器点登录。
+
+<img width="2560" height="1428" alt="image" src="https://github.com/user-attachments/assets/acbcebf9-4425-436e-98d1-b021cb16983b" />
 
 ---
 
 ## 工作流程
 
-1. 检查现在连的 WiFi 是不是 `UPC`（不是的话就什么都不做）；
+1. 检查现在连的 WiFi 是不是 `UPC`；
 2. 试探一下能否联网；
 3. 如果能上网，就直接退出；
 4. 如果还没登录，就自动把账号密码提交给学校的服务器；
@@ -18,11 +18,9 @@
 
 ## 适用范围
 
-- 在校内用`UPC`上网的同学；
+- 在校内用`UPC`上网的UPCer；
 - **Windows 10 或 Windows 11 都支持**；
 - **开机自动联网**。
-
-> 在你自己家、手机热点等其他网络下，本工具不会有任何动作，请放心。
 
 ---
 
