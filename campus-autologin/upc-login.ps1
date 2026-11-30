@@ -49,8 +49,11 @@ if ($null -eq $cred) {
     Write-AppLog "[$taskName] 未能从凭据管理器读取密码，请重新运行 setup.ps1 配置"
     exit 1
 }
-if (-not [string]::IsNullOrWhiteSpace($cred.Username)) {
-    $username = [string]$cred.Username
+# 账号始终以 config.json 里的学号为准；凭据里只取密码。
+# （避免早期版本把测试账号等错误用户名覆盖掉正确学号）
+if ([string]::IsNullOrWhiteSpace($cred.Password)) {
+    Write-AppLog "[$taskName] 凭据中的密码为空，请重新运行 setup.ps1 配置"
+    exit 1
 }
 
 Write-AppLog "[$taskName] 启动（开机/唤醒）：SSID=$expectedSsid 账号=$username 运营商=$service 窗口=${MaxWaitSec}s 去抖=${DebounceSec}s"
