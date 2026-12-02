@@ -233,13 +233,23 @@ function Get-CurrentSsid {
 # ---------- 门户探测与登录 ----------
 # 返回 @{ NeedLogin; BaseUrl; QueryString }
 function Get-PortalInfo {
+    param(
+        # 探针之间的间隔秒数。开机初期 TUN 抢路由时，探针瞬间连发容易被 RST，
+        # 主脚本在预热阶段会传入较小值让探针错开发送。
+        [int]$ProbeGapSec = 0
+    )
     $probes = @(
         'http://connect.rom.miui.com/generate_204',
         'http://www.baidu.com/',
         'http://lan.upc.edu.cn/'
     )
     $lastErr = $null
+    $probeIdx = 0
     foreach ($p in $probes) {
+        $probeIdx++
+        if ($ProbeGapSec -gt 0 -and $probeIdx -gt 1) {
+            Start-Sleep -Milliseconds ($ProbeGapSec * 1000)
+        }
         try {
             $r = Invoke-RawHttp -Url $p
             if ($r.Status -ge 400) {

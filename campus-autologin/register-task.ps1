@@ -29,7 +29,7 @@ $xml = @"
     <EventTrigger>
       <Enabled>true</Enabled>
       <Subscription>$subscriptionEsc</Subscription>
-      <ExecutionTimeLimit>PT5M</ExecutionTimeLimit>
+      <ExecutionTimeLimit>PT10M</ExecutionTimeLimit>
     </EventTrigger>
   </Triggers>
   <Principals>
@@ -45,7 +45,7 @@ $xml = @"
     <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
     <Hidden>true</Hidden>
     <StartWhenAvailable>true</StartWhenAvailable>
-    <ExecutionTimeLimit>PT5M</ExecutionTimeLimit>
+    <ExecutionTimeLimit>PT10M</ExecutionTimeLimit>
     <Enabled>true</Enabled>
   </Settings>
   <Actions Context="Author">

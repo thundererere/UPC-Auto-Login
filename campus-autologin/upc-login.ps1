@@ -4,9 +4,10 @@
 # 健壮性：进程互斥锁（防并发）+ 失败重试 + 有限等待窗口 + 去抖（防唤醒连发）。
 
 param(
-    [int]$MaxWaitSec   = 180,   # 总等待/重试窗口（秒）
-    [int]$IntervalSec  = 15,    # 每轮间隔（秒）
+    [int]$MaxWaitSec   = 300,   # 总等待/重试窗口（秒）；放宽给 Clash TUN 充分就绪时间
+    [int]$IntervalSec  = 15,    # 稳定期的每轮间隔（秒）
     [int]$DebounceSec  = 60,    # 去抖：距上次运行不足该秒数则跳过
+    [int]$WarmupSec    = 90,    # 开机预热期：这段时间内失败用更密集的重试
     [switch]$NoDebounce        # 手动调试时绕过去抖
 )
 
@@ -65,13 +66,18 @@ try {
 
     Write-AppLog "[$taskName] 启动（开机/唤醒）：SSID=$expectedSsid 账号=$username 运营商=$service 窗口=${MaxWaitSec}s 去抖=${DebounceSec}s"
 
-    $deadline = (Get-Date).AddSeconds($MaxWaitSec)
+    $startedAt = Get-Date
+    $deadline = $startedAt.AddSeconds($MaxWaitSec)
     $attempt = 0
     $done = $false
     $lastTick = Get-Date
 
     while ((Get-Date) -lt $deadline) {
         $now = Get-Date
+        # 预热期：开机/唤醒后的头 WarmupSec 秒，Clash TUN 可能正在抢默认路由，
+        # 探针会被瞬时 RST。这段时间内缩短等待、密集重试，错过这段不稳定窗口。
+        $inWarmup = ($now - $startedAt).TotalSeconds -lt $WarmupSec
+        $retryGap = if ($inWarmup) { 3 } else { $IntervalSec }
 
         # 检测"运行中再次睡眠"：间隔远超预期则按新唤醒重置窗口。
         $gapSec = ($now - $lastTick).TotalSeconds
@@ -86,7 +92,7 @@ try {
         $ssid = Get-CurrentSsid
         if ([string]::IsNullOrWhiteSpace($ssid)) {
             Write-AppLog "[$taskName] 第 $attempt 轮：未连接任何 Wi-Fi，等待网络就绪…"
-            Wait-Until -Deadline $deadline -Seconds $IntervalSec
+            Wait-Until -Deadline $deadline -Seconds $retryGap
             continue
         }
         if ($ssid -ne $expectedSsid) {
@@ -94,19 +100,21 @@ try {
             exit 0
         }
 
-        # 2) 探测是否已被网关拦截（失败时快速重试一次）
+        # 2) 探测是否已被网关拦截。预热期给探针之间加小间隔，避免瞬间连发被 RST。
+        $probeGap = if ($inWarmup) { 1 } else { 0 }
         $portal = $null
         try {
-            $portal = Get-PortalInfo
+            $portal = Get-PortalInfo -ProbeGapSec $probeGap
         }
         catch {
-            Write-AppLog "[$taskName] 第 $attempt 轮：网络探测失败：$($_.Exception.Message)；1 秒后快速重试…"
-            Wait-Until -Deadline $deadline -Seconds 1
-            try { $portal = Get-PortalInfo }
+            $phase = if ($inWarmup) { '预热期' } else { '稳定期' }
+            Write-AppLog "[$taskName] 第 $attempt 轮（$phase）：网络探测失败：$($_.Exception.Message)；${retryGap}s 后重试…"
+            Wait-Until -Deadline $deadline -Seconds $retryGap
+            try { $portal = Get-PortalInfo -ProbeGapSec $probeGap }
             catch { Write-AppLog "[$taskName] 第 $attempt 轮：重试探测仍失败：$($_.Exception.Message)" }
         }
         if ($null -eq $portal) {
-            Wait-Until -Deadline $deadline -Seconds $IntervalSec
+            Wait-Until -Deadline $deadline -Seconds $retryGap
             continue
         }
 
@@ -128,7 +136,7 @@ try {
         }
         catch {
             Write-AppLog "[$taskName] 第 $attempt 轮：登录请求异常：$($_.Exception.Message)"
-            Wait-Until -Deadline $deadline -Seconds $IntervalSec
+            Wait-Until -Deadline $deadline -Seconds $retryGap
             continue
         }
 
@@ -144,7 +152,7 @@ try {
             exit 1
         }
         Write-AppLog "[$taskName] 第 $attempt 轮：登录未成功：$msg。稍后重试…"
-        Wait-Until -Deadline $deadline -Seconds $IntervalSec
+        Wait-Until -Deadline $deadline -Seconds $retryGap
     }
 
     if (-not $done) {
